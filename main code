@@ -1,0 +1,130 @@
+import mysql.connector
+
+# Connect to MySQL
+conn = mysql.connector.connect(
+    host="localhost",
+    user="root",        # your MySQL username
+    password="Aishxx@05",# your MySQL password
+    database="movie_db"
+)
+
+cursor = conn.cursor()
+
+# --- Movie List Functions ---
+
+def create_movie(movie_name, theatre_name, hall_number, showtime):
+    query = "INSERT INTO movie_list (movie_name, theatre_name, hall_number, showtime) VALUES (%s, %s, %s, %s)"
+    cursor.execute(query, (movie_name, theatre_name, hall_number, showtime))
+    conn.commit()
+    print("Movie added to the list successfully.")
+
+def read_movies():
+    cursor.execute("SELECT * FROM movie_list")
+    print("\n--- Available Movies ---")
+    for (id, movie_name, theatre_name, hall_number, showtime) in cursor.fetchall():
+        print(f"ID: {id} | Movie: {movie_name} | Theatre: {theatre_name} | Hall: {hall_number} | Showtime: {showtime}")
+
+def update_movie(movie_id, movie_name, theatre_name, hall_number, showtime):
+    query = "UPDATE movie_list SET movie_name=%s, theatre_name=%s, hall_number=%s, showtime=%s WHERE id=%s"
+    cursor.execute(query, (movie_name, theatre_name, hall_number, showtime, movie_id))
+    conn.commit()
+    print("Movie details updated successfully.")
+
+def delete_movie(movie_id):
+    query = "DELETE FROM movie_list WHERE id=%s"
+    cursor.execute(query, (movie_id,))
+    conn.commit()
+    print("Movie deleted successfully.")
+
+
+# --- User Booking Functions ---
+
+def book_movie():
+    read_movies() # Show available movies so the user can see the IDs
+    
+    name = input("\nEnter your name: ")
+    try:
+        movie_id = int(input("Enter the Movie ID you want to book: "))
+    except ValueError:
+        print("Invalid input. Please enter a numerical ID.")
+        return
+
+    # Insert the booking using just the user's name and the movie_id
+    query = "INSERT INTO user_booking (name, movie_id) VALUES (%s, %s)"
+    try:
+        cursor.execute(query, (name, movie_id))
+        conn.commit()
+        print(f"Ticket booked successfully for {name}!")
+    except mysql.connector.Error as err:
+        print(f"Error: {err} (Ensure the Movie ID exists)")
+
+def read_joined_bookings():
+    # JOIN query to combine user_booking and movie_list tables on the ID
+    query = """
+    SELECT 
+        user_booking.id AS booking_id, 
+        user_booking.name, 
+        movie_list.movie_name, 
+        movie_list.theatre_name, 
+        movie_list.hall_number, 
+        movie_list.showtime 
+    FROM 
+        user_booking 
+    JOIN 
+        movie_list 
+    ON 
+        user_booking.movie_id = movie_list.id
+    """
+    cursor.execute(query)
+    
+    print("\n--- All User Bookings (Detailed View) ---")
+    for row in cursor.fetchall():
+        booking_id, name, movie_name, theatre_name, hall_number, showtime = row
+        print(f"Booking ID: {booking_id} | User: {name} | Movie: {movie_name} | Theatre: {theatre_name} | Hall: {hall_number} | Time: {showtime}")
+
+
+def main():
+    while True:
+        print("\n--- Movie Booking System Menu ---")
+        print("1. Add a Movie (Admin)")
+        print("2. View Movie List")
+        print("3. Update Movie Info (Admin)")
+        print("4. Delete a Movie (Admin)")
+        print("5. Book a Movie by ID (User)")
+        print("6. View Bookings Details [JOIN] (Admin/User)")
+        print("7. Exit")
+
+        choice = input("Enter choice: ")
+
+        if choice == '1':
+            movie_name = input("Enter movie name: ")
+            theatre_name = input("Enter theatre name: ")
+            hall_number = input("Enter screening hall number: ")
+            showtime = input("Enter showtime: ")
+            create_movie(movie_name, theatre_name, hall_number, showtime)
+        elif choice == '2':
+            read_movies()
+        elif choice == '3':
+            movie_id = int(input("Enter movie ID to update: "))
+            movie_name = input("Enter new movie name: ")
+            theatre_name = input("Enter new theatre name: ")
+            hall_number = input("Enter new screening hall number: ")
+            showtime = input("Enter new showtime: ")
+            update_movie(movie_id, movie_name, theatre_name, hall_number, showtime)
+        elif choice == '4':
+            movie_id = int(input("Enter movie ID to delete: "))
+            delete_movie(movie_id)
+        elif choice == '5':
+            book_movie()
+        elif choice == '6':
+            read_joined_bookings()
+        elif choice == '7':
+            break
+        else:
+            print("Invalid choice. Try again.")
+
+    cursor.close()
+    conn.close()
+
+if __name__ == "__main__":
+    main()
